@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Energy Usage Tracker</title>
+    <style>
+        table { width: 100%; border-collapse: collapse; }
+        table, th, td { border: 1px solid black; }
+        th, td { padding: 8px; text-align: center; }
+        button { padding: 5px 10px; margin: 5px; }
+    </style>
+</head>
+<body>
+    <h1>Energy Usage Tracker</h1>
+    <table id="energyTable">
+        <thead>
+            <tr>
+                <th>Amer</th>
+                <th>Inday</th>
+                <th>kWh</th>
+                <th>kwday</th>
+                <th>kwm</th>
+                <th>TotalKwm</th>
+                <th>Delete</th>
+            </tr>
+        </thead>
+        <tbody>
+        </tbody>
+    </table>
+    <button id="addRowBtn">Add Row</button>
+    <div>
+        <h3>Total Pay: <span id="totalPay"></span></h3>
+        <div id="breakdown"></div>
+    </div>
+
+    <script>
+        let savedData = JSON.parse(localStorage.getItem("energyData")) || [];
+        const tableBody = document.querySelector("#energyTable tbody");
+        const addRowBtn = document.getElementById("addRowBtn");
+        const totalPayElement = document.getElementById("totalPay");
+        const breakdownElement = document.getElementById("breakdown");
+
+        function renderTable() {
+            tableBody.innerHTML = "";
+            savedData.forEach((row, index) => {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td><input type="text" value="${row.amer}" onchange="updateRow(${index})" class="amer"></td>
+                    <td><input type="number" value="${row.inday}" onchange="updateRow(${index})" class="inday"></td>
+                    <td><input type="number" value="${row.kWh}" onchange="updateRow(${index})" class="kWh"></td>
+                    <td>${row.kwday}</td>
+                    <td>${row.kwm}</td>
+                    <td>${row.totalKwm}</td>
+                    <td><button onclick="deleteRow(${index})">Delete</button></td>
+                `;
+                tableBody.appendChild(tr);
+            });
+        }
+
+        addRowBtn.addEventListener("click", () => {
+            const newRow = {
+                amer: "",
+                inday: 0,
+                kWh: 0,
+                kwday: 0,
+                kwm: 0,
+                totalKwm: 0
+            };
+            savedData.push(newRow);
+            renderTable();
+        });
+
+        function updateRow(index) {
+            const amer = document.querySelectorAll(".amer")[index].value;
+            const inday = document.querySelectorAll(".inday")[index].value;
+            const kWh = document.querySelectorAll(".kWh")[index].value;
+            const kwday = inday * kWh + "kwday";
+            const kwm = (inday * kWh * 30) / 1000;
+
+            savedData[index] = {
+                ...savedData[index],
+                amer: amer,
+                inday: parseFloat(inday),
+                kWh: parseFloat(kWh),
+                kwday: kwday,
+                kwm: kwm.toFixed(3),
+                totalKwm: parseFloat(kwm.toFixed(3))
+            };
+
+            renderTable();
+            calculateTotalPay();
+        }
+
+        function deleteRow(index) {
+            savedData.splice(index, 1);
+            renderTable();
+            calculateTotalPay();
+        }
+
+        function calculateTotalPay() {
+            const totalKwm = savedData.reduce((sum, row) => sum + row.totalKwm, 0);
+            let totalPay = 0;
+            let breakdown = "";
+
+            if (totalKwm <= 450) {
+                totalPay = totalKwm * 18;
+                breakdown = `${totalKwm} wahda at 18 dinar = ${totalPay}`;
+            } else if (totalKwm <= 900) {
+                totalPay = (450 * 18) + ((totalKwm - 450) * 24);
+                breakdown = `450 wahda at 18 dinar = ${450 * 18}<br>`;
+                breakdown += `${totalKwm - 450} wahda at 24 dinar = ${(totalKwm - 450) * 24}<br>`;
+            } else if (totalKwm <= 1500) {
+                totalPay = (450 * 18) + (450 * 24) + ((totalKwm - 900) * 42);
+                breakdown = `450 wahda at 18 dinar = ${450 * 18}<br>`;
+                breakdown += `450 wahda at 24 dinar = ${450 * 24}<br>`;
+                breakdown += `${totalKwm - 900} wahda at 42 dinar = ${(totalKwm - 900) * 42}<br>`;
+            } else if (totalKwm <= 2100) {
+                totalPay = (450 * 18) + (450 * 24) + (600 * 42) + ((totalKwm - 1500) * 72);
+                breakdown = `450 wahda at 18 dinar = ${450 * 18}<br>`;
+                breakdown += `450 wahda at 24 dinar = ${450 * 24}<br>`;
+                breakdown += `600 wahda at 42 dinar = ${600 * 42}<br>`;
+                breakdown += `${totalKwm - 1500} wahda at 72 dinar = ${(totalKwm - 1500) * 72}<br>`;
+            } else if (totalKwm <= 3000) {
+                totalPay = (450 * 18) + (450 * 24) + (600 * 42) + (600 * 72) + ((totalKwm - 2100) * 90);
+                breakdown = `450 wahda at 18 dinar = ${450 * 18}<br>`;
+                breakdown += `450 wahda at 24 dinar = ${450 * 24}<br>`;
+                breakdown += `600 wahda at 42 dinar = ${600 * 42}<br>`;
+                breakdown += `600 wahda at 72 dinar = ${600 * 72}<br>`;
+                breakdown += `${totalKwm - 2100} wahda at 90 dinar = ${(totalKwm - 2100) * 90}<br>`;
+            } else {
+                totalPay = (450 * 18) + (450 * 24) + (600 * 42) + (600 * 72) + (900 * 90) + (2000 * 180) + ((totalKwm - 5000) * 240);
+                breakdown = `450 wahda at 18 dinar = ${450 * 18}<br>`;
+                breakdown += `450 wahda at 24 dinar = ${450 * 24}<br>`;
+                breakdown += `600 wahda at 42 dinar = ${600 * 42}<br>`;
+                breakdown += `600 wahda at 72 dinar = ${600 * 72}<br>`;
+                breakdown += `900 wahda at 90 dinar = ${900 * 90}<br>`;
+                breakdown += `2000 wahda at 180 dinar = ${2000 * 180}<br>`;
+                breakdown += `${totalKwm - 5000} wahda at 240 dinar = ${(totalKwm - 5000) * 240}<br>`;
+            }
+
+            totalPayElement.innerHTML = "Total Pay: " + totalPay;
+            breakdownElement.innerHTML = breakdown;
+        }
+
+        window.addEventListener("beforeunload", () => {
+            localStorage.setItem("energyData", JSON.stringify(savedData));
+        });
+
+        renderTable();
+    </script>
+</body>
+</html>
